@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handover LNO Dashboard | WhatsApp DevOps</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Alpine.js for lightweight reactive UI -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="handoverApp()" x-init="init()">
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <header class="navbar">
+            <div class="brand">
+                <span class="brand-icon">📢</span>
+                <div>
+                    <h1>Handover LNO Dashboard</h1>
+                    <p class="subtitle">Shifting Work Schedule & Activity Management</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button @click="openModal()" class="btn btn-primary">+ Add Handover</button>
+            </div>
+        </header>
+
+        <!-- Filters Bar -->
+        <div class="filters-card">
+            <div class="filter-group">
+                <label for="filter-date">Handover Date:</label>
+                <input type="date" id="filter-date" x-model="filterDate" @change="loadHandovers()" class="form-input">
+                <button @click="setToday()" class="btn btn-secondary">Today</button>
+                <button @click="setTomorrow()" class="btn btn-secondary">Tomorrow</button>
+            </div>
+
+            <div class="filter-group">
+                <label for="filter-shift">Shift Filter:</label>
+                <select id="filter-shift" x-model="filterShift" class="form-select">
+                    <option value="ALL">All Shifts</option>
+                    <option value="Shift 1">Shift 1</option>
+                    <option value="Shift 2">Shift 2</option>
+                    <option value="Shift 3">Shift 3</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Summary Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-icon">📋</span>
+                <div>
+                    <div class="stat-value" x-text="stats.total">0</div>
+                    <div class="stat-label">Total Handovers</div>
+                </div>
+            </div>
+            <div class="stat-card border-done">
+                <span class="stat-icon">🟢</span>
+                <div>
+                    <div class="stat-value" x-text="stats.done">0</div>
+                    <div class="stat-label">Done</div>
+                </div>
+            </div>
+            <div class="stat-card border-progress">
+                <span class="stat-icon">🔵</span>
+                <div>
+                    <div class="stat-value" x-text="stats.progress">0</div>
+                    <div class="stat-label">On Progress</div>
+                </div>
+            </div>
+            <div class="stat-card border-pending">
+                <span class="stat-icon">🟡</span>
+                <div>
+                    <div class="stat-value" x-text="stats.pending">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Handover List Content -->
+        <main class="handover-grid">
+            <template x-if="filteredHandovers.length === 0">
+                <div class="handover-card">
+                    <p style="color: var(--text-muted); text-align: center;">No handovers found for the selected filter.</p>
+                </div>
+            </template>
+
+            <template x-for="(item, index) in filteredHandovers" :key="item.id">
+                <div class="handover-card">
+                    <div class="card-header">
+                        <div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;" x-text="`#${index + 1} - ${item.handover_date.split('T')[0]}`"></div>
+                            <h3 class="card-title" x-text="item.name"></h3>
+                        </div>
+                        <div class="card-badges">
+                            <span class="badge badge-cat" x-text="item.category"></span>
+                            <select :value="item.status" @change="updateStatus(item.id, $event.target.value)" class="form-select btn-sm" style="font-weight: 600;">
+                                <option value="pending">🟡 Pending</option>
+                                <option value="onprogress">🔵 On Progress</option>
+                                <option value="done">🟢 Done</option>
+                                <option value="cancel">🔴 Cancel</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="card-details">
+                        <template x-if="item.sop_mop_link">
+                            <div><strong>SOP/MOP:</strong> <a :href="item.sop_mop_link" target="_blank">View Document</a></div>
+                        </template>
+                        <template x-if="item.activity_link">
+                            <div><strong>Link Activity:</strong> <a :href="item.activity_link" target="_blank">View Activity</a></div>
+                        </template>
+                        <template x-if="item.environment">
+                            <div><strong>Environment:</strong> <span x-text="item.environment"></span></div>
+                        </template>
+                        <div><strong>PIC:</strong> <span x-text="item.pic_phone"></span></div>
+                        <template x-if="item.teams_link">
+                            <div><strong>Teams:</strong> <a :href="item.teams_link" target="_blank">Join Meeting</a></div>
+                        </template>
+                        <div><strong>Shift:</strong> <span x-text="item.shift"></span></div>
+                    </div>
+
+                    <div class="card-description">
+                        <strong>Description:</strong> <span x-text="item.description"></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button @click="openModal(item)" class="btn btn-secondary btn-sm">Edit</button>
+                        <button @click="deleteItem(item.id)" class="btn btn-danger btn-sm">Delete</button>
+                    </div>
+                </div>
+            </template>
+        </main>
+    </div>
+
+    <!-- Modal Form for Add/Edit Handover -->
+    <div class="modal-overlay" x-show="modalOpen" x-cloak>
+        <div class="modal-content" @click.outside="modalOpen = false">
+            <div class="modal-header">
+                <h3 x-text="editingId ? 'Edit Handover Entry' : 'New Handover Entry'"></h3>
+                <button @click="modalOpen = false" class="close-btn">&times;</button>
+            </div>
+            <form @submit.prevent="saveHandover()">
+                <div class="form-grid">
+                    <div class="form-control">
+                        <label>Handover Date *</label>
+                        <input type="date" required x-model="form.handover_date" class="form-input">
+                    </div>
+
+                    <div class="form-control">
+                        <label>Category *</label>
+                        <select required x-model="form.category" class="form-select">
+                            <option value="Deployment">Deployment</option>
+                            <option value="NCM OPS">NCM OPS</option>
+                            <option value="Service Request">Service Request</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control full-width">
+                        <label>Name / Title *</label>
+                        <input type="text" required x-model="form.name" placeholder="e.g. 20260716 - NCM - BRISPOT - Admin Akad Digital Briguna" class="form-input">
+                    </div>
+
+                    <div class="form-control" x-show="form.category === 'Deployment'">
+                        <label>SOP / MOP Link</label>
+                        <input type="url" x-model="form.sop_mop_link" placeholder="https://confluence.co.id/x/..." class="form-input">
+                    </div>
+
+                    <div class="form-control" x-show="form.category !== 'Deployment'">
+                        <label>Activity Link</label>
+                        <input type="url" x-model="form.activity_link" placeholder="https://confluence.co.id/x/..." class="form-input">
+                    </div>
+
+                    <div class="form-control" x-show="form.category === 'Deployment'">
+                        <label>Environment</label>
+                        <select x-model="form.environment" class="form-select">
+                            <option value="Production">Production</option>
+                            <option value="Piloting">Piloting</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control">
+                        <label>PIC Phone Number *</label>
+                        <input type="text" required x-model="form.pic_phone" placeholder="e.g. 081388852539" class="form-input">
+                    </div>
+
+                    <div class="form-control" x-show="form.category === 'Deployment'">
+                        <label>Teams Link</label>
+                        <select x-model="form.teams_link" class="form-select">
+                            <option value="https://bbri.id/Deployment1">https://bbri.id/Deployment1</option>
+                            <option value="https://bbri.id/Deployment2">https://bbri.id/Deployment2</option>
+                            <option value="https://bbri.id/Deployment3">https://bbri.id/Deployment3</option>
+                            <option value="https://bbri.id/Deployment4">https://bbri.id/Deployment4</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control">
+                        <label>Waktu / Shift *</label>
+                        <select required x-model="form.shift" class="form-select">
+                            <option value="Shift 1">Shift 1</option>
+                            <option value="Shift 2">Shift 2</option>
+                            <option value="Shift 3">Shift 3</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control">
+                        <label>Status *</label>
+                        <select required x-model="form.status" class="form-select">
+                            <option value="pending">🟡 Pending</option>
+                            <option value="onprogress">🔵 On Progress</option>
+                            <option value="done">🟢 Done</option>
+                            <option value="cancel">🔴 Cancel</option>
+                        </select>
+                    </div>
+
+                    <div class="form-control full-width">
+                        <label>Description *</label>
+                        <textarea required rows="3" x-model="form.description" placeholder="e.g. Deployment dijam 19.15 WIB" class="form-textarea"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" @click="modalOpen = false" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Handover</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

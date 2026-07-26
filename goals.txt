@@ -1,0 +1,23 @@
+Work Handover Management System (LNO Project)
+=======================================================
+
+1. Overview
+The system tracks shift handovers for LNO team activities: Deployment, NCM OPS, Service Request, and Other.
+
+2. Microservices Architecture
+- database: MySQL 8 (port 3306)
+- dashboard-api: REST API Backend with Express & Prisma ORM (port 3000)
+- dashboard: Web Dashboard Frontend with Express & Alpine.js (port 8080)
+- wa-api: WhatsApp Bot Client with whatsapp-web.js (port 3001)
+
+3. WhatsApp Commands
+- /handover: View handovers for Today or Tomorrow.
+- /input handover: Step-by-step interactive form to create a handover entry.
+- /review handover: Update status flags (done 🟢, onprogress 🔵, pending 🟡, cancel 🔴).
+- /edit handover: Update handover description.
+- /remove handover: Delete handover entry.
+
+4. Formatting Rules
+- Header: ━━━━━━:📢 Handover LNO pada tanggal YYYY-MM-DD 📢:━━━━━━
+- Footer: ------------━━━💡 Please review and take action as needed 💡━━━------------
+- Phone Normalization: 081388852539 -> 6281388852539

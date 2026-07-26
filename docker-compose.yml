@@ -1,0 +1,79 @@
+services:
+  # Service 1: MySQL 8 Database
+  db:
+    image: mysql:8.0
+    container_name: database
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-handover_db}
+      MYSQL_USER: ${DB_USER:-handover_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-handover_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Service 2: REST API Backend (Express + Prisma ORM)
+  api-backend:
+    build: ./api-backend
+    container_name: dashboard-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATABASE_URL=mysql://${DB_USER:-handover_user}:${DB_PASSWORD:-handover_pass}@db:3306/${DB_NAME:-handover_db}
+      - DB_HOST=db
+      - DB_USER=${DB_USER:-handover_user}
+      - DB_PASSWORD=${DB_PASSWORD:-handover_pass}
+      - DB_NAME=${DB_NAME:-handover_db}
+      - DB_PORT=3306
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Service 3: Frontend Web Dashboard (Alpine.js)
+  web-dashboard:
+    build: ./web-dashboard
+    container_name: dashboard
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - API_BACKEND_URL=http://api-backend:3000
+    depends_on:
+      - api-backend
+
+  # Service 4: WhatsApp Bot Client
+  wa-bot:
+    build: ./wa-bot
+    container_name: wa-api
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - PORT=3000
+      - DB_HOST=db
+      - DB_USER=${DB_USER:-handover_user}
+      - DB_PASSWORD=${DB_PASSWORD:-handover_pass}
+      - DB_NAME=${DB_NAME:-handover_db}
+      - DB_PORT=3306
+      - API_BACKEND_URL=http://api-backend:3000
+    volumes:
+      - wa_auth_data:/usr/src/app/.wwebjs_auth
+    depends_on:
+      db:
+        condition: service_healthy
+      api-backend:
+        condition: service_started
+
+volumes:
+  mysql_data:
+  wa_auth_data:

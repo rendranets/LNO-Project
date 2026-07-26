@@ -1,0 +1,27 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Handover {
+  id            Int      @id @default(autoincrement())
+  handover_date DateTime @db.Date
+  category      String
+  name          String
+  sop_mop_link  String?  @db.Text
+  activity_link String?  @db.Text
+  environment   String?
+  pic_phone     String
+  description   String   @db.Text
+  teams_link    String?
+  shift         String
+  status        String   @default("pending")
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("handovers")
+}
