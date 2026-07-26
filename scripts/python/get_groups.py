@@ -15,14 +15,14 @@ def get_joined_groups(api_url=DEFAULT_API_URL):
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode("utf-8"))
-            print("✅ Fetched WhatsApp Groups Successfully!")
+            print("Fetched WhatsApp Groups Successfully!")
             print(json.dumps(result, indent=2))
             return result
     except urllib.error.HTTPError as e:
         error_body = e.read().decode("utf-8")
-        print(f"❌ HTTP Error ({e.code}): {error_body}")
+        print(f"HTTP Error ({e.code}): {error_body}")
     except Exception as e:
-        print(f"❌ Error fetching groups: {e}")
+        print(f"Error fetching groups: {e}")
 
 if __name__ == "__main__":
     get_joined_groups()

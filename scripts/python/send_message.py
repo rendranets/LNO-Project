@@ -25,14 +25,14 @@ def send_message(to, message, api_url=DEFAULT_API_URL):
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode("utf-8"))
-            print("✅ Message Sent Successfully!")
+            print("Message Sent Successfully!")
             print(json.dumps(result, indent=2))
             return result
     except urllib.error.HTTPError as e:
         error_body = e.read().decode("utf-8")
-        print(f"❌ HTTP Error ({e.code}): {error_body}")
+        print(f"HTTP Error ({e.code}): {error_body}")
     except Exception as e:
-        print(f"❌ Error sending message: {e}")
+        print(f"Error sending message: {e}")
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
@@ -42,4 +42,4 @@ if __name__ == "__main__":
     else:
         print("Usage: python send_message.py <phone_number_or_group_jid> <message_text>")
         print("Example: python send_message.py 081388852539 'Hello from Python script!'")
-        print("Example: python send_message.py 120363024849645229@g.us '📢 Group Announcement'")
+        print("Example: python send_message.py 120363024849645229@g.us 'Group Announcement'")

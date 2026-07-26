@@ -26,14 +26,14 @@ def send_image_url(to, image_url, caption="", api_url=DEFAULT_API_URL):
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode("utf-8"))
-            print("✅ Image URL Sent Successfully!")
+            print("Image URL Sent Successfully!")
             print(json.dumps(result, indent=2))
             return result
     except urllib.error.HTTPError as e:
         error_body = e.read().decode("utf-8")
-        print(f"❌ HTTP Error ({e.code}): {error_body}")
+        print(f"HTTP Error ({e.code}): {error_body}")
     except Exception as e:
-        print(f"❌ Error sending image URL: {e}")
+        print(f"Error sending image URL: {e}")
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:

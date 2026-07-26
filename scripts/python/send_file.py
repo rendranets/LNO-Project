@@ -15,7 +15,7 @@ DEFAULT_API_URL = "http://localhost:3001/send"
 
 def send_local_file(to, file_path, caption="", send_as_document=True, api_url=DEFAULT_API_URL):
     if not os.path.exists(file_path):
-        print(f"❌ File not found at path: {file_path}")
+        print(f"File not found at path: {file_path}")
         return
 
     filename = os.path.basename(file_path)
@@ -46,14 +46,14 @@ def send_local_file(to, file_path, caption="", send_as_document=True, api_url=DE
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode("utf-8"))
-            print("✅ File Sent Successfully!")
+            print("File Sent Successfully!")
             print(json.dumps(result, indent=2))
             return result
     except urllib.error.HTTPError as e:
         error_body = e.read().decode("utf-8")
-        print(f"❌ HTTP Error ({e.code}): {error_body}")
+        print(f"HTTP Error ({e.code}): {error_body}")
     except Exception as e:
-        print(f"❌ Error sending file: {e}")
+        print(f"Error sending file: {e}")
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:

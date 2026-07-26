@@ -26,14 +26,14 @@ def send_broadcast(recipients, message, delay_ms=2000, api_url=DEFAULT_API_URL):
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode("utf-8"))
-            print("✅ Broadcast Sent Successfully!")
+            print("Broadcast Sent Successfully!")
             print(json.dumps(result, indent=2))
             return result
     except urllib.error.HTTPError as e:
         error_body = e.read().decode("utf-8")
-        print(f"❌ HTTP Error ({e.code}): {error_body}")
+        print(f"HTTP Error ({e.code}): {error_body}")
     except Exception as e:
-        print(f"❌ Error sending broadcast: {e}")
+        print(f"Error sending broadcast: {e}")
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
@@ -43,4 +43,4 @@ if __name__ == "__main__":
         send_broadcast(recipient_list, msg_text)
     else:
         print("Usage: python broadcast.py <recipient1,recipient2,...> <message_text>")
-        print("Example: python broadcast.py '081388852539,628987654321,120363024849645229@g.us' '📢 Important System Notification!'")
+        print("Example: python broadcast.py '081388852539,628987654321,120363024849645229@g.us' 'Important System Notification!'")
