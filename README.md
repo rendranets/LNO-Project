@@ -78,9 +78,9 @@ LNO-Project/
 
 ---
 
-## Architecture Decision Records (ADRs)
+## Documentation & API References
 
-See the [`docs/decisions/`](file:///c:/Users/rendr/Documents/DevOps/LNO-Project/docs/decisions) directory for detailed architectural decision rationale:
+- [Complete 4-Microservice API Documentation](file:///c:/Users/rendr/Documents/DevOps/LNO-Project/docs/API_DOCUMENTATION.md)
 - [ADR-0001: Decoupled 4-Microservice Architecture](file:///c:/Users/rendr/Documents/DevOps/LNO-Project/docs/decisions/0001-decoupled-4-microservices-architecture.md)
 - [ADR-0002: Express + Prisma ORM for API Backend](file:///c:/Users/rendr/Documents/DevOps/LNO-Project/docs/decisions/0002-express-and-prisma-orm-for-api-backend.md)
 - [ADR-0003: Alpine.js for Web Dashboard Frontend](file:///c:/Users/rendr/Documents/DevOps/LNO-Project/docs/decisions/0003-alpine-js-for-web-dashboard-frontend.md)
