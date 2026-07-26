@@ -25,18 +25,42 @@ app.get('/health', (req, res) => {
     res.json({ status: 'UP', service: 'dashboard-api', ORM: 'Prisma' });
 });
 
-// GET /api/handovers - List handovers by date (default today)
+// GET /api/handovers - List handovers by date, date range (startDate & endDate), or multiple dates
 app.get('/api/handovers', async (req, res) => {
     try {
-        const dateStr = req.query.date || new Date().toISOString().split('T')[0];
-        const dateObj = new Date(dateStr);
+        const { date, startDate, endDate, dates } = req.query;
+        let whereCondition = {};
+
+        if (startDate && endDate) {
+            whereCondition = {
+                handover_date: {
+                    gte: new Date(startDate),
+                    lte: new Date(endDate)
+                }
+            };
+        } else if (dates) {
+            const dateList = dates.split(',').map(d => new Date(d.trim())).filter(d => !isNaN(d.getTime()));
+            whereCondition = {
+                handover_date: {
+                    in: dateList
+                }
+            };
+        } else {
+            const dateStr = date || new Date().toISOString().split('T')[0];
+            whereCondition = {
+                handover_date: new Date(dateStr)
+            };
+        }
 
         const handovers = await prisma.handover.findMany({
-            where: { handover_date: dateObj },
-            orderBy: { id: 'asc' }
+            where: whereCondition,
+            orderBy: [
+                { handover_date: 'asc' },
+                { id: 'asc' }
+            ]
         });
 
-        res.json({ success: true, date: dateStr, data: handovers });
+        res.json({ success: true, data: handovers });
     } catch (err) {
         console.error('Prisma GET Error:', err);
         res.status(500).json({ success: false, error: err.message });

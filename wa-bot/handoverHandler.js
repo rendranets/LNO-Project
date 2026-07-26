@@ -41,6 +41,8 @@ const COMMAND_CONFIGS = {
     'review handover': { action: 'REVIEW_HANDOVER', title: 'Review Handover Status - Step 1: Choose Date' },
     '/edit handover': { action: 'EDIT_HANDOVER', title: 'Edit Handover - Step 1: Choose Date' },
     'edit handover': { action: 'EDIT_HANDOVER', title: 'Edit Handover - Step 1: Choose Date' },
+    '/edit': { action: 'EDIT_HANDOVER', title: 'Edit Handover - Step 1: Choose Date' },
+    'edit': { action: 'EDIT_HANDOVER', title: 'Edit Handover - Step 1: Choose Date' },
     '/remove handover': { action: 'REMOVE_HANDOVER', title: 'Remove Handover - Step 1: Choose Date' },
     'remove handover': { action: 'REMOVE_HANDOVER', title: 'Remove Handover - Step 1: Choose Date' },
 };
@@ -210,7 +212,7 @@ async function processInteractiveStep(msg, state, text) {
     }
 
     // -------------------------------------------------------------
-    // EDIT HANDOVER
+    // EDIT HANDOVER (ALL 10 FIELDS INCLUDED)
     // -------------------------------------------------------------
     if (state.action === 'EDIT_HANDOVER') {
         if (state.step === 'CHOOSE_DATE') {
@@ -242,21 +244,174 @@ async function processInteractiveStep(msg, state, text) {
             }
 
             state.targetItem = state.items[num - 1];
-            state.step = 'INPUT_NEW_DESCRIPTION';
+            state.step = 'CHOOSE_FIELD';
 
             return await msg.reply(
-                `Editing Item #${num}: *${state.targetItem.name}*\n` +
-                `Current Description: "${state.targetItem.description}"\n\n` +
-                `Please send the new description for this handover:`
+                `Editing Item #${num}: *${state.targetItem.name}*\n\n` +
+                `*Select Field to Edit:*\n` +
+                `1. Title / Name\n` +
+                `2. Category\n` +
+                `3. SOP / MOP Link\n` +
+                `4. Activity Link\n` +
+                `5. Environment (Production / Piloting)\n` +
+                `6. PIC Phone Number\n` +
+                `7. Description\n` +
+                `8. Teams Link\n` +
+                `9. Shift (Shift 1, Shift 2, Shift 3)\n` +
+                `10. Status (done 🟢, onprogress 🔵, pending 🟡, cancel 🔴)\n\n` +
+                `_Reply with field number (1 - 10)_`
             );
         }
 
-        if (state.step === 'INPUT_NEW_DESCRIPTION') {
-            await db.query('UPDATE handovers SET description = ? WHERE id = ?', [text, state.targetItem.id]);
-            userStates.delete(sender);
+        if (state.step === 'CHOOSE_FIELD') {
+            const fieldChoice = text.trim();
 
-            await msg.reply(`✏️ Updated description for "${state.targetItem.name}" successfully!`);
-            return await renderHandoverList(msg, state.dateStr);
+            if (fieldChoice === '1' || fieldChoice.toLowerCase().includes('title') || fieldChoice.toLowerCase().includes('name')) {
+                state.step = 'INPUT_NAME';
+                return await msg.reply(`*Current Title:* "${state.targetItem.name}"\n\nPlease enter the new Name / Title:`);
+            }
+            if (fieldChoice === '2' || fieldChoice.toLowerCase().includes('cat')) {
+                state.step = 'CHOOSE_CATEGORY';
+                return await msg.reply(
+                    `*Current Category:* "${state.targetItem.category}"\n\n` +
+                    `Choose new Category:\n` +
+                    `1. Deployment\n` +
+                    `2. NCM OPS\n` +
+                    `3. Service Request\n` +
+                    `4. Other\n\n` +
+                    `_Reply 1, 2, 3, or 4_`
+                );
+            }
+            if (fieldChoice === '3' || fieldChoice.toLowerCase().includes('sop') || fieldChoice.toLowerCase().includes('mop')) {
+                state.step = 'INPUT_SOP_MOP';
+                return await msg.reply(`*Current SOP/MOP Link:* ${state.targetItem.sop_mop_link || 'None'}\n\nPlease enter the new SOP/MOP Link (or send "-" to clear):`);
+            }
+            if (fieldChoice === '4' || fieldChoice.toLowerCase().includes('act')) {
+                state.step = 'INPUT_ACTIVITY';
+                return await msg.reply(`*Current Activity Link:* ${state.targetItem.activity_link || 'None'}\n\nPlease enter the new Activity Link (or send "-" to clear):`);
+            }
+            if (fieldChoice === '5' || fieldChoice.toLowerCase().includes('env')) {
+                state.step = 'CHOOSE_ENV';
+                return await msg.reply(
+                    `*Current Environment:* "${state.targetItem.environment || 'None'}"\n\n` +
+                    `Choose new Environment:\n` +
+                    `1. Production\n` +
+                    `2. Piloting\n\n` +
+                    `_Reply 1 or 2_`
+                );
+            }
+            if (fieldChoice === '6' || fieldChoice.toLowerCase().includes('pic') || fieldChoice.toLowerCase().includes('phone')) {
+                state.step = 'INPUT_PIC';
+                return await msg.reply(`*Current PIC Phone:* ${state.targetItem.pic_phone}\n\nPlease enter the new PIC Phone Number:`);
+            }
+            if (fieldChoice === '7' || fieldChoice.toLowerCase().includes('desc')) {
+                state.step = 'INPUT_DESCRIPTION';
+                return await msg.reply(`*Current Description:* "${state.targetItem.description}"\n\nPlease enter the new Description:`);
+            }
+            if (fieldChoice === '8' || fieldChoice.toLowerCase().includes('team')) {
+                state.step = 'INPUT_TEAMS';
+                return await msg.reply(`*Current Teams Link:* ${state.targetItem.teams_link || 'None'}\n\nPlease enter the new Teams Link (or send "-" to clear):`);
+            }
+            if (fieldChoice === '9' || fieldChoice.toLowerCase().includes('shift') || fieldChoice.toLowerCase().includes('waktu')) {
+                state.step = 'CHOOSE_SHIFT';
+                return await msg.reply(
+                    `*Current Shift:* "${state.targetItem.shift}"\n\n` +
+                    `Choose new Shift:\n` +
+                    `1. Shift 1\n` +
+                    `2. Shift 2\n` +
+                    `3. Shift 3\n\n` +
+                    `_Reply 1, 2, or 3_`
+                );
+            }
+            if (fieldChoice === '10' || fieldChoice.toLowerCase().includes('stat')) {
+                state.step = 'CHOOSE_STATUS';
+                return await msg.reply(
+                    `*Current Status:* ${getStatusEmoji(state.targetItem.status)} ${state.targetItem.status}\n\n` +
+                    `Choose new Status:\n` +
+                    `1. done 🟢\n` +
+                    `2. onprogress 🔵\n` +
+                    `3. pending 🟡\n` +
+                    `4. cancel 🔴\n\n` +
+                    `_Reply 1, 2, 3, or 4_`
+                );
+            }
+
+            return await msg.reply('Invalid choice. Reply with a field number from 1 to 10.');
+        }
+
+        // Processing update for the chosen field
+        let updateColumn = null;
+        let updateValue = null;
+        let fieldNameLabel = '';
+
+        if (state.step === 'INPUT_NAME') {
+            updateColumn = 'name';
+            updateValue = text;
+            fieldNameLabel = 'Title / Name';
+        } else if (state.step === 'CHOOSE_CATEGORY') {
+            const catMap = { '1': 'Deployment', '2': 'NCM OPS', '3': 'Service Request', '4': 'Other' };
+            updateColumn = 'category';
+            updateValue = catMap[text] || text;
+            fieldNameLabel = 'Category';
+        } else if (state.step === 'INPUT_SOP_MOP') {
+            updateColumn = 'sop_mop_link';
+            updateValue = (text === '-' || text.toLowerCase() === 'none') ? null : text;
+            fieldNameLabel = 'SOP / MOP Link';
+        } else if (state.step === 'INPUT_ACTIVITY') {
+            updateColumn = 'activity_link';
+            updateValue = (text === '-' || text.toLowerCase() === 'none') ? null : text;
+            fieldNameLabel = 'Activity Link';
+        } else if (state.step === 'CHOOSE_ENV') {
+            updateColumn = 'environment';
+            if (text === '1' || text.toLowerCase().includes('prod')) updateValue = 'Production';
+            else if (text === '2' || text.toLowerCase().includes('pilot')) updateValue = 'Piloting';
+            else return await msg.reply('Invalid choice. Reply 1 for Production or 2 for Piloting.');
+            fieldNameLabel = 'Environment';
+        } else if (state.step === 'INPUT_PIC') {
+            updateColumn = 'pic_phone';
+            updateValue = normalizePicPhone(text);
+            fieldNameLabel = 'PIC Phone Number';
+        } else if (state.step === 'INPUT_DESCRIPTION') {
+            updateColumn = 'description';
+            updateValue = text;
+            fieldNameLabel = 'Description';
+        } else if (state.step === 'INPUT_TEAMS') {
+            updateColumn = 'teams_link';
+            updateValue = (text === '-' || text.toLowerCase() === 'none') ? null : text;
+            fieldNameLabel = 'Teams Link';
+        } else if (state.step === 'CHOOSE_SHIFT') {
+            const shiftMap = { '1': 'Shift 1', '2': 'Shift 2', '3': 'Shift 3' };
+            updateColumn = 'shift';
+            updateValue = shiftMap[text] || text;
+            if (!['Shift 1', 'Shift 2', 'Shift 3'].includes(updateValue)) {
+                return await msg.reply('Invalid choice. Reply 1 for Shift 1, 2 for Shift 2, or 3 for Shift 3.');
+            }
+            fieldNameLabel = 'Shift';
+        } else if (state.step === 'CHOOSE_STATUS') {
+            const statusMap = { '1': 'done', '2': 'onprogress', '3': 'pending', '4': 'cancel' };
+            updateColumn = 'status';
+            updateValue = statusMap[text] || text.toLowerCase();
+            if (!['done', 'onprogress', 'pending', 'cancel'].includes(updateValue)) {
+                return await msg.reply('Invalid status. Reply 1 for done, 2 for onprogress, 3 for pending, or 4 for cancel.');
+            }
+            fieldNameLabel = 'Status';
+        }
+
+        if (updateColumn) {
+            try {
+                await db.query(
+                    `UPDATE handovers SET ${updateColumn} = ?, updated_at = NOW() WHERE id = ?`,
+                    [updateValue, state.targetItem.id]
+                );
+                userStates.delete(sender);
+
+                await msg.reply(`✏️ *Updated ${fieldNameLabel} for "${state.targetItem.name}" successfully!* 🎉`);
+                return await renderHandoverList(msg, state.dateStr);
+            } catch (err) {
+                console.error('Error updating handover in DB:', err);
+                userStates.delete(sender);
+                return await msg.reply(`❌ *Failed to update handover!*\nError: ${err.message || 'Database error occurred.'}`);
+            }
         }
     }
 
@@ -407,32 +562,38 @@ async function processInteractiveStep(msg, state, text) {
             state.data.shift = selectedShift;
             state.data.status = 'pending';
 
-            // Insert into Database
-            const insertSQL = `
-                INSERT INTO handovers 
-                (handover_date, category, name, sop_mop_link, activity_link, environment, pic_phone, description, teams_link, shift, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `;
+            try {
+                // Insert into Database
+                const insertSQL = `
+                    INSERT INTO handovers 
+                    (handover_date, category, name, sop_mop_link, activity_link, environment, pic_phone, description, teams_link, shift, status, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                `;
 
-            await db.query(insertSQL, [
-                state.data.handover_date,
-                state.data.category,
-                state.data.name,
-                state.data.sop_mop_link || null,
-                state.data.activity_link || null,
-                state.data.environment || null,
-                state.data.pic_phone,
-                state.data.description,
-                state.data.teams_link || null,
-                state.data.shift,
-                state.data.status
-            ]);
+                await db.query(insertSQL, [
+                    state.data.handover_date,
+                    state.data.category,
+                    state.data.name,
+                    state.data.sop_mop_link || null,
+                    state.data.activity_link || null,
+                    state.data.environment || null,
+                    state.data.pic_phone,
+                    state.data.description,
+                    state.data.teams_link || null,
+                    state.data.shift,
+                    state.data.status
+                ]);
 
-            const dateSaved = state.data.handover_date;
-            userStates.delete(sender);
+                const dateSaved = state.data.handover_date;
+                userStates.delete(sender);
 
-            await msg.reply('🎉 Handover saved successfully!');
-            return await renderHandoverList(msg, dateSaved);
+                await msg.reply('✅ *Success! Handover entry created successfully.* 🎉');
+                return await renderHandoverList(msg, dateSaved);
+            } catch (err) {
+                console.error('Error saving handover to DB:', err);
+                userStates.delete(sender);
+                return await msg.reply(`❌ *Failed to create handover!*\nError: ${err.message || 'Database error occurred.'}`);
+            }
         }
     }
 }

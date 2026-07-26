@@ -6,11 +6,13 @@ const app = express();
 const port = process.env.PORT || 8080;
 const apiBackendUrl = process.env.API_BACKEND_URL || 'http://api-backend:3000';
 
-// Proxy /api requests directly to api-backend service
+// Proxy /api requests directly to api-backend service (rewrites path to include /api prefix)
 app.use('/api', createProxyMiddleware({
     target: apiBackendUrl,
     changeOrigin: true,
-    logLevel: 'info'
+    pathRewrite: {
+        '^/': '/api/'
+    }
 }));
 
 // Serve static frontend dashboard assets

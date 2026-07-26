@@ -268,7 +268,10 @@ app.get('/qr', (req, res) => {
 function formatRecipientId(to) {
     const raw = to.toString().trim();
     if (raw.endsWith('@g.us') || raw.endsWith('@c.us')) return raw;
-    const cleanNum = raw.replace(/[+\s\-()]/g, '');
+    let cleanNum = raw.replace(/[+\s\-()]/g, '');
+    if (cleanNum.startsWith('0')) {
+        cleanNum = '62' + cleanNum.substring(1);
+    }
     return `${cleanNum}@c.us`;
 }
 
