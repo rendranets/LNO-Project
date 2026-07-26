@@ -63,13 +63,13 @@ Base URL: `http://localhost:3000` (or `http://localhost:8080/api` via dashboard 
         "id": 1,
         "handover_date": "2026-07-26T00:00:00.000Z",
         "category": "Deployment",
-        "name": "20260716 - NCM - BRISPOT - Admin Akad Digital Briguna",
-        "sop_mop_link": "https://confluence.co.id/x/8oYtdQ",
+        "name": "20260716 - NCM - ApplicationName - ProjectName",
+        "sop_mop_link": "https://confluence.co.id/x/12345",
         "activity_link": null,
         "environment": "Production",
-        "pic_phone": "6281388852539",
+        "pic_phone": "628123456789",
         "description": "Deployment dijam 19.15 WIB",
-        "teams_link": "https://bbri.id/Deployment1",
+        "teams_link": "https://teams.com/Deployment1",
         "shift": "Shift 1",
         "status": "pending",
         "created_at": "2026-07-26T16:00:00.000Z",
@@ -89,7 +89,7 @@ Base URL: `http://localhost:3000` (or `http://localhost:8080/api` via dashboard 
   - `sop_mop_link` (string, optional): SOP/MOP Confluence URL
   - `activity_link` (string, optional): Activity link
   - `environment` (string, optional): `"Production"` or `"Piloting"`
-  - `pic_phone` (string, **required**): Phone number (e.g. `081388852539`, automatically normalized to `6281388852539`)
+  - `pic_phone` (string, **required**): Phone number (e.g. `081388852539`, automatically normalized to `628123456789`)
   - `description` (string, **required**): Detailed description
   - `teams_link` (string, optional): MS Teams meeting URL
   - `shift` (string, **required**): `"Shift 1"`, `"Shift 2"`, or `"Shift 3"`
@@ -102,12 +102,12 @@ Base URL: `http://localhost:3000` (or `http://localhost:8080/api` via dashboard 
     -d '{
       "handover_date": "2026-07-26",
       "category": "Deployment",
-      "name": "20260716 - NCM - BRISPOT - Admin Akad Digital Briguna",
-      "sop_mop_link": "https://confluence.co.id/x/8oYtdQ",
+      "name": "20260716 - NCM - ApplicationName - ProjectName",
+      "sop_mop_link": "https://confluence.co.id/x/1234abc",
       "environment": "Production",
       "pic_phone": "081388852539",
       "description": "Deployment dijam 19.15 WIB",
-      "teams_link": "https://bbri.id/Deployment1",
+      "teams_link": "https://teams.com/Deployment1",
       "shift": "Shift 1",
       "status": "pending"
     }'
@@ -122,8 +122,8 @@ Base URL: `http://localhost:3000` (or `http://localhost:8080/api` via dashboard 
       "id": 2,
       "handover_date": "2026-07-26T00:00:00.000Z",
       "category": "Deployment",
-      "name": "20260716 - NCM - BRISPOT - Admin Akad Digital Briguna",
-      "pic_phone": "6281388852539",
+      "name": "20260716 - NCM - ApplicationName - ProjectName",
+      "pic_phone": "628123456789",
       "status": "pending"
     }
   }
@@ -235,7 +235,7 @@ Send text messages, images from web URLs, local files, or Base64 attachments to 
 - **Headers:** `Content-Type: application/json`
 - **Body Parameters**:
   - `to` (string, **required**): Phone number or Group JID.
-    - **Personal Chat**: `"081388852539"` or `"6281388852539"` or `"6281388852539@c.us"` (automatically cleans formatting and appends `@c.us`).
+    - **Personal Chat**: `"081388852539"` or `"628123456789"` or `"628123456789@c.us"` (automatically cleans formatting and appends `@c.us`).
     - **Group Chat**: `"120363024849645229@g.us"` (ends with `@g.us`).
   - `message` / `caption` (string, optional): Text message body or attachment caption.
   - `imageUrl` / `mediaUrl` (string, optional): Public image/file URL.
@@ -272,7 +272,7 @@ curl -X POST http://localhost:3001/send \
 curl -X POST http://localhost:3001/send \
   -H "Content-Type: application/json" \
   -d '{
-    "to": "6281388852539@c.us",
+    "to": "628123456789@c.us",
     "imageUrl": "https://example.com/status-dashboard.png",
     "message": "Current Deployment Architecture Diagram"
   }'
@@ -283,7 +283,7 @@ curl -X POST http://localhost:3001/send \
 curl -X POST http://localhost:3001/send \
   -H "Content-Type: application/json" \
   -d '{
-    "to": "6281388852539@c.us",
+    "to": "628123456789@c.us",
     "mediaBase64": "JVBERi0xLjQKJ...",
     "mimetype": "application/pdf",
     "filename": "Handover_Report_20260726.pdf",
@@ -297,8 +297,8 @@ curl -X POST http://localhost:3001/send \
   {
     "success": true,
     "chatType": "PERSONAL",
-    "messageId": "false_6281388852539@c.us_3EB0...",
-    "to": "6281388852539@c.us",
+    "messageId": "false_628123456789@c.us_3EB0...",
+    "to": "628123456789@c.us",
     "body": "Handover Alert: Deployment scheduled for 19:15 WIB"
   }
   ```
@@ -337,7 +337,7 @@ Send bulk text or media messages to an array of recipients with custom inter-mes
     "sentCount": 3,
     "failedCount": 0,
     "results": [
-      { "to": "6281388852539@c.us", "chatType": "PERSONAL", "status": "SUCCESS", "messageId": "..." },
+      { "to": "628123456789@c.us", "chatType": "PERSONAL", "status": "SUCCESS", "messageId": "..." },
       { "to": "628987654321@c.us", "chatType": "PERSONAL", "status": "SUCCESS", "messageId": "..." },
       { "to": "120363024849645229@g.us", "chatType": "GROUP", "status": "SUCCESS", "messageId": "..." }
     ]
@@ -389,12 +389,12 @@ Users messaging the connected WhatsApp account directly trigger interactive hand
 ```text
 ━━━━━━:📢 Handover LNO pada tanggal 2026-07-26 📢:━━━━━━
 
-1) 20260716 - NCM - BRISPOT - Admin Akad Digital Briguna
-	SOP/MOP : https://confluence.co.id/x/8oYtdQ
+1) 20260716 - NCM - ApplicationName - ProjectName
+	SOP/MOP : https://confluence.co.id/x/1234abc
 	Environment : Production
-	PIC : 6281388852539
+	PIC : 628123456789
 	Description : Deployment dijam 19.15 WIB
-	Link Teams : https://bbri.id/Deployment1
+	Link Teams : https://teams.com/Deployment1
 	Waktu : Shift 1
 
 ------------━━━💡 Please review and take action as needed 💡━━━------------

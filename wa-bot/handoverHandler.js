@@ -124,7 +124,7 @@ async function processInteractiveStep(msg, state, text) {
         if (state.step === 'CHOOSE_DATE') {
             const dateStr = resolveDateChoice(text);
             if (!dateStr) return await msg.reply('Invalid choice. Reply 1 for Today or 2 for Tomorrow.');
-            
+
             const [rows] = await db.query('SELECT * FROM handovers WHERE handover_date = ? ORDER BY id ASC', [dateStr]);
             if (rows.length === 0) {
                 userStates.delete(sender);
@@ -142,9 +142,9 @@ async function processInteractiveStep(msg, state, text) {
             });
 
             responseText += `\n*Reply in format:* \`<item_number> <status>\`\n` +
-                            `Status options: \`done\`, \`onprogress\`, \`pending\`, \`cancel\`\n` +
-                            `*Example:* \`1 done\` or \`2 onprogress\``;
-            
+                `Status options: \`done\`, \`onprogress\`, \`pending\`, \`cancel\`\n` +
+                `*Example:* \`1 done\` or \`2 onprogress\``;
+
             return await msg.reply(responseText);
         }
 
@@ -267,7 +267,7 @@ async function processInteractiveStep(msg, state, text) {
         if (state.step === 'CHOOSE_DATE') {
             const dateStr = resolveDateChoice(text);
             if (!dateStr) return await msg.reply('Invalid choice. Reply 1 for Today or 2 for Tomorrow.');
-            
+
             state.data.handover_date = dateStr;
             state.step = 'CHOOSE_TYPE';
 
@@ -296,9 +296,9 @@ async function processInteractiveStep(msg, state, text) {
             state.data.category = selectedCategory;
             state.step = 'INPUT_NAME';
 
-            const exampleName = selectedCategory === 'Deployment' 
-                ? '20260716 - NCM - BRISPOT - Admin Akad Digital Briguna'
-                : 'NCM OPS LNO - Update Penambahan Nama Panjang SIKP Tahap 9';
+            const exampleName = selectedCategory === 'Deployment'
+                ? '20260716 - NCM - ApplicationName - ProjectName'
+                : 'NCM OPS LNO - Update Data Pegawai';
 
             return await msg.reply(
                 `*Step 3: Enter Handover Name / Activity*\n` +

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,6 +12,7 @@
     <!-- Alpine.js for lightweight reactive UI -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
+
 <body x-data="handoverApp()" x-init="init()">
     <div class="dashboard-container">
         <!-- Sidebar Navigation -->
@@ -83,7 +85,8 @@
         <main class="handover-grid">
             <template x-if="filteredHandovers.length === 0">
                 <div class="handover-card">
-                    <p style="color: var(--text-muted); text-align: center;">No handovers found for the selected filter.</p>
+                    <p style="color: var(--text-muted); text-align: center;">No handovers found for the selected filter.
+                    </p>
                 </div>
             </template>
 
@@ -91,12 +94,14 @@
                 <div class="handover-card">
                     <div class="card-header">
                         <div>
-                            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;" x-text="`#${index + 1} - ${item.handover_date.split('T')[0]}`"></div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;"
+                                x-text="`#${index + 1} - ${item.handover_date.split('T')[0]}`"></div>
                             <h3 class="card-title" x-text="item.name"></h3>
                         </div>
                         <div class="card-badges">
                             <span class="badge badge-cat" x-text="item.category"></span>
-                            <select :value="item.status" @change="updateStatus(item.id, $event.target.value)" class="form-select btn-sm" style="font-weight: 600;">
+                            <select :value="item.status" @change="updateStatus(item.id, $event.target.value)"
+                                class="form-select btn-sm" style="font-weight: 600;">
                                 <option value="pending">🟡 Pending</option>
                                 <option value="onprogress">🔵 On Progress</option>
                                 <option value="done">🟢 Done</option>
@@ -107,17 +112,20 @@
 
                     <div class="card-details">
                         <template x-if="item.sop_mop_link">
-                            <div><strong>SOP/MOP:</strong> <a :href="item.sop_mop_link" target="_blank">View Document</a></div>
+                            <div><strong>SOP/MOP:</strong> <a :href="item.sop_mop_link" target="_blank">View
+                                    Document</a></div>
                         </template>
                         <template x-if="item.activity_link">
-                            <div><strong>Link Activity:</strong> <a :href="item.activity_link" target="_blank">View Activity</a></div>
+                            <div><strong>Link Activity:</strong> <a :href="item.activity_link" target="_blank">View
+                                    Activity</a></div>
                         </template>
                         <template x-if="item.environment">
                             <div><strong>Environment:</strong> <span x-text="item.environment"></span></div>
                         </template>
                         <div><strong>PIC:</strong> <span x-text="item.pic_phone"></span></div>
                         <template x-if="item.teams_link">
-                            <div><strong>Teams:</strong> <a :href="item.teams_link" target="_blank">Join Meeting</a></div>
+                            <div><strong>Teams:</strong> <a :href="item.teams_link" target="_blank">Join Meeting</a>
+                            </div>
                         </template>
                         <div><strong>Shift:</strong> <span x-text="item.shift"></span></div>
                     </div>
@@ -161,17 +169,20 @@
 
                     <div class="form-control full-width">
                         <label>Name / Title *</label>
-                        <input type="text" required x-model="form.name" placeholder="e.g. 20260716 - NCM - BRISPOT - Admin Akad Digital Briguna" class="form-input">
+                        <input type="text" required x-model="form.name"
+                            placeholder="e.g. 20260716 - NCM - ApplicationName - ProjectName" class="form-input">
                     </div>
 
                     <div class="form-control" x-show="form.category === 'Deployment'">
                         <label>SOP / MOP Link</label>
-                        <input type="url" x-model="form.sop_mop_link" placeholder="https://confluence.co.id/x/..." class="form-input">
+                        <input type="url" x-model="form.sop_mop_link" placeholder="https://confluence.co.id/x/..."
+                            class="form-input">
                     </div>
 
                     <div class="form-control" x-show="form.category !== 'Deployment'">
                         <label>Activity Link</label>
-                        <input type="url" x-model="form.activity_link" placeholder="https://confluence.co.id/x/..." class="form-input">
+                        <input type="url" x-model="form.activity_link" placeholder="https://confluence.co.id/x/..."
+                            class="form-input">
                     </div>
 
                     <div class="form-control" x-show="form.category === 'Deployment'">
@@ -184,7 +195,8 @@
 
                     <div class="form-control">
                         <label>PIC Phone Number *</label>
-                        <input type="text" required x-model="form.pic_phone" placeholder="e.g. 081388852539" class="form-input">
+                        <input type="text" required x-model="form.pic_phone" placeholder="e.g. 081388852539"
+                            class="form-input">
                     </div>
 
                     <div class="form-control" x-show="form.category === 'Deployment'">
@@ -218,7 +230,8 @@
 
                     <div class="form-control full-width">
                         <label>Description *</label>
-                        <textarea required rows="3" x-model="form.description" placeholder="e.g. Deployment dijam 19.15 WIB" class="form-textarea"></textarea>
+                        <textarea required rows="3" x-model="form.description"
+                            placeholder="e.g. Deployment dijam 19.15 WIB" class="form-textarea"></textarea>
                     </div>
                 </div>
 
@@ -232,4 +245,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>
