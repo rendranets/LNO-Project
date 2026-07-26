@@ -11,7 +11,7 @@ Complete technical specification and API documentation for all 4 microservices i
 | **`db`** | `database` | MySQL 8.0 | `3306` | `3306` | Primary relational database for handover data persistence. |
 | **`api-backend`** | `dashboard-api` | Express.js + Prisma ORM | `3000` | `3000` | Core REST API backend executing type-safe CRUD logic. |
 | **`web-dashboard`** | `dashboard` | Express + Alpine.js | `8080` | `8080` | Reactive Web UI & transparent `/api` proxy. |
-| **`wa-bot`** | `wa-api` | `whatsapp-web.js` + Chromium | `3000` | `3001` | WhatsApp client, QR scanner UI & interactive chat bot. |
+| **`wa-bot`** | `wa-api` | `whatsapp-web.js` + Chromium | `3000` | `3001` | WhatsApp client, QR scanner UI, REST API & interactive bot. |
 
 ---
 
@@ -169,31 +169,33 @@ Base URL: `http://localhost:3000` (or `http://localhost:8080/api` via dashboard 
 
 ---
 
-## 2. `wa-api` WhatsApp Bot Specification
+## 2. `wa-bot` WhatsApp Client API Specification
 
-Base URL: `http://localhost:3001`
+Base Host: `http://localhost:3001` (Port 3001 on Host -> Port 3000 inside `wa-api` container)
 
 ### Endpoints Overview
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/status` | Client status JSON (`READY`, `QR_READY`, `INITIALIZING`) & QR payload |
-| `GET` | `/qr` | HTML Web View displaying live QR code interface |
-| `POST` | `/send` | Send text message or media attachment to WhatsApp numbers or groups |
-| `POST` | `/broadcast` | Bulk send messages to multiple WhatsApp recipients with delay |
-| `GET` | `/groups` | List all joined WhatsApp groups |
+| Endpoint | Method | Required Client Status | Description |
+| :--- | :--- | :--- | :--- |
+| [`/status`](#21-check-client-status-get-status) | `GET` | None | Returns JSON client state (`READY`, `QR_READY`, `INITIALIZING`) & QR payload |
+| [`/qr`](#22-qr-code-web-view-get-qr) | `GET` | Web View | Interactive glassmorphism HTML view displaying live QR code interface |
+| [`/send`](#23-send-message--media--document-post-send) | `POST` | `READY` / `AUTHENTICATED` | Unified endpoint for sending text, image URL, local file, or Base64 document to personal numbers or group chats |
+| [`/broadcast`](#24-bulk-broadcast-post-broadcast) | `POST` | `READY` / `AUTHENTICATED` | Bulk message dispatcher to multiple recipients (personal/group) with delay |
+| [`/groups`](#25-fetch-joined-groups-get-groups) | `GET` | `READY` / `AUTHENTICATED` | Fetch list of all joined WhatsApp groups with JID IDs (`...@g.us`) |
 
 ---
 
-### Endpoint Details & Examples
+### 2.1 Check Client Status (`GET /status`)
 
-#### 2.1 Check Client Status (`GET /status`)
+Verify connection status, authentication state, and current QR code string.
 
-- **cURL Request**:
+- **URL:** `http://localhost:3001/status`
+- **Method:** `GET`
+- **cURL Request:**
   ```bash
   curl -X GET http://localhost:3001/status
   ```
-- **Response Example**:
+- **Response (`200 OK` - Authenticated):**
   ```json
   {
     "status": "READY",
@@ -202,28 +204,311 @@ Base URL: `http://localhost:3001`
     "qrCode": null
   }
   ```
-
-#### 2.2 QR Code Web View (`GET /qr`)
-
-Open `http://localhost:3001/qr` in any browser to display the live QR code and scan using WhatsApp on your phone (**Linked Devices** ➔ **Link a Device**).
-
-#### 2.3 Send Message (`POST /send`)
-
-- **cURL Request**:
-  ```bash
-  curl -X POST http://localhost:3001/send \
-    -H "Content-Type: application/json" \
-    -d '{
-      "to": "6281388852539",
-      "message": "Handover Alert: Deployment scheduled for 19:15 WIB"
-    }'
+- **Response (`200 OK` - Awaiting Scan):**
+  ```json
+  {
+    "status": "QR_READY",
+    "error": null,
+    "authenticated": false,
+    "qrCode": "2@..."
+  }
   ```
 
 ---
 
-### In-Chat WhatsApp Commands
+### 2.2 QR Code Web View (`GET /qr`)
 
-Users messaging the connected WhatsApp account can trigger interactive handover workflows:
+Open `http://localhost:3001/qr` in any web browser to render the interactive live QR code scanning page.
+
+- **URL:** `http://localhost:3001/qr`
+- **Method:** `GET`
+- **Response:** `200 OK` (HTML interface with auto-refresh script).
+
+---
+
+### 2.3 Send Message / Media / Document (`POST /send`)
+
+Send text messages, images from web URLs, local files, or Base64 attachments to personal contacts or group chats.
+
+- **URL:** `http://localhost:3001/send`
+- **Method:** `POST`
+- **Headers:** `Content-Type: application/json`
+- **Body Parameters**:
+  - `to` (string, **required**): Phone number or Group JID.
+    - **Personal Chat**: `"081388852539"` or `"6281388852539"` or `"6281388852539@c.us"` (automatically cleans formatting and appends `@c.us`).
+    - **Group Chat**: `"120363024849645229@g.us"` (ends with `@g.us`).
+  - `message` / `caption` (string, optional): Text message body or attachment caption.
+  - `imageUrl` / `mediaUrl` (string, optional): Public image/file URL.
+  - `filePath` / `localPath` (string, optional): File path on server filesystem.
+  - `mediaBase64` (string, optional): Base64-encoded file string.
+  - `mimetype` (string, required if `mediaBase64` is provided): e.g. `"image/jpeg"`, `"application/pdf"`.
+  - `filename` (string, optional): Attachment filename (defaults to `"image.jpg"`).
+  - `sendAsDocument` (boolean, optional): Send media attachment as uncompressed document file.
+
+#### cURL Examples:
+
+##### A. Personal Text Message
+```bash
+curl -X POST http://localhost:3001/send \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "081388852539",
+    "message": "Hello! Shifting handover alert for Shift 1."
+  }'
+```
+
+##### B. Send Message to Group Chat
+```bash
+curl -X POST http://localhost:3001/send \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "120363024849645229@g.us",
+    "message": "📢 Handover LNO Team: Shift 1 activity update completed."
+  }'
+```
+
+##### C. Send Image from Web URL
+```bash
+curl -X POST http://localhost:3001/send \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "6281388852539@c.us",
+    "imageUrl": "https://example.com/status-dashboard.png",
+    "message": "Current Deployment Architecture Diagram"
+  }'
+```
+
+##### D. Send Base64 PDF Document Attachment
+```bash
+curl -X POST http://localhost:3001/send \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "6281388852539@c.us",
+    "mediaBase64": "JVBERi0xLjQKJ...",
+    "mimetype": "application/pdf",
+    "filename": "Handover_Report_20260726.pdf",
+    "message": "Attached daily handover PDF report",
+    "sendAsDocument": true
+  }'
+```
+
+- **JSON Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "chatType": "PERSONAL",
+    "messageId": "false_6281388852539@c.us_3EB0...",
+    "to": "6281388852539@c.us",
+    "body": "Handover Alert: Deployment scheduled for 19:15 WIB"
+  }
+  ```
+
+---
+
+### 2.4 Bulk Broadcast (`POST /broadcast`)
+
+Send bulk text or media messages to an array of recipients with custom inter-message delay.
+
+- **URL:** `http://localhost:3001/broadcast`
+- **Method:** `POST`
+- **Headers:** `Content-Type: application/json`
+- **Body Parameters**:
+  - `recipients` (array of strings, **required**): List of phone numbers or group IDs.
+  - `message` / `caption` (string, optional): Message content.
+  - `delayMs` (number, optional): Inter-message delay in milliseconds (default: `1000`, min: `300`).
+  - Supports all media parameters (`imageUrl`, `filePath`, `mediaBase64`, `sendAsDocument`).
+
+- **cURL Request**:
+  ```bash
+  curl -X POST http://localhost:3001/broadcast \
+    -H "Content-Type: application/json" \
+    -d '{
+      "recipients": ["081388852539", "628987654321@c.us", "120363024849645229@g.us"],
+      "message": "📢 Handover Alert: Please review today'\''s shift handover entries.",
+      "delayMs": 2000
+    }'
+  ```
+
+- **JSON Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "total": 3,
+    "sentCount": 3,
+    "failedCount": 0,
+    "results": [
+      { "to": "6281388852539@c.us", "chatType": "PERSONAL", "status": "SUCCESS", "messageId": "..." },
+      { "to": "628987654321@c.us", "chatType": "PERSONAL", "status": "SUCCESS", "messageId": "..." },
+      { "to": "120363024849645229@g.us", "chatType": "GROUP", "status": "SUCCESS", "messageId": "..." }
+    ]
+  }
+  ```
+
+---
+
+### 2.5 Fetch Joined Groups (`GET /groups`)
+
+Fetch all WhatsApp groups where the bot account is currently a participant.
+
+- **URL:** `http://localhost:3001/groups`
+- **Method:** `GET`
+- **cURL Request**:
+  ```bash
+  curl -X GET http://localhost:3001/groups
+  ```
+- **JSON Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "groups": [
+      {
+        "id": "120363024849645229@g.us",
+        "name": "LNO Deployment Team"
+      },
+      {
+        "id": "120363098765432100@g.us",
+        "name": "NCM OPS Shift 1"
+      }
+    ]
+  }
+  ```
+
+---
+
+## 3. Python Helper Client Scripts
+
+Python code snippets using `urllib` (built-in standard library, zero dependencies) to interact with `wa-bot` API:
+
+### 3.1 Send Text Message (`send_text.py`)
+```python
+import json
+import urllib.request
+
+def send_whatsapp_message(to, message):
+    url = "http://localhost:3001/send"
+    payload = {
+        "to": to,
+        "message": message
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    
+    try:
+        with urllib.request.urlopen(req) as response:
+            res_data = json.loads(response.read().decode("utf-8"))
+            print("✅ Sent successfully:", res_data)
+            return res_data
+    except Exception as e:
+        print("❌ Failed to send message:", e)
+        return None
+
+# Send to Personal Phone Number
+send_whatsapp_message("081388852539", "Hello from Python script!")
+
+# Send to Group Chat JID
+send_whatsapp_message("120363024849645229@g.us", "📢 Group Notification from Python!")
+```
+
+### 3.2 Send Image from Web URL (`send_image_url.py`)
+```python
+import json
+import urllib.request
+
+def send_whatsapp_image(to, image_url, caption=""):
+    url = "http://localhost:3001/send"
+    payload = {
+        "to": to,
+        "imageUrl": image_url,
+        "message": caption
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    
+    with urllib.request.urlopen(req) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+send_whatsapp_image(
+    to="081388852539",
+    image_url="https://example.com/diagram.png",
+    caption="Architecture Diagram Attachment"
+)
+```
+
+### 3.3 Send Local PDF Document File (`send_document_base64.py`)
+```python
+import base64
+import json
+import urllib.request
+
+def send_whatsapp_document(to, file_path, filename, caption=""):
+    url = "http://localhost:3001/send"
+    
+    # Read local file and encode as Base64
+    with open(file_path, "rb") as f:
+        file_bytes = f.read()
+        media_b64 = base64.b64encode(file_bytes).decode("utf-8")
+
+    payload = {
+        "to": to,
+        "mediaBase64": media_b64,
+        "mimetype": "application/pdf",
+        "filename": filename,
+        "message": caption,
+        "sendAsDocument": True
+    }
+    
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    
+    with urllib.request.urlopen(req) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+send_whatsapp_document(
+    to="6281388852539",
+    file_path="./Handover_Report.pdf",
+    filename="Handover_Report.pdf",
+    caption="Attached PDF handover summary report"
+)
+```
+
+### 3.4 Bulk Broadcast Helper (`broadcast.py`)
+```python
+import json
+import urllib.request
+
+def send_whatsapp_broadcast(recipients, message, delay_ms=2000):
+    url = "http://localhost:3001/broadcast"
+    payload = {
+        "recipients": recipients,
+        "message": message,
+        "delayMs": delay_ms
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    
+    with urllib.request.urlopen(req) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+# Broadcast to multiple personal numbers and groups
+recipients_list = [
+    "081388852539",
+    "628987654321",
+    "120363024849645229@g.us"
+]
+
+res = send_whatsapp_broadcast(
+    recipients=recipients_list,
+    message="📢 Handover System Alert: Shift 2 handover review required.",
+    delay_ms=1500
+)
+print("Broadcast Results:", json.dumps(res, indent=2))
+```
+
+---
+
+## 4. In-Chat WhatsApp Interactive Commands
+
+Users messaging the connected WhatsApp account directly trigger interactive handover steps:
 
 | Command | Action | Flow |
 | :--- | :--- | :--- |
@@ -250,7 +535,7 @@ Users messaging the connected WhatsApp account can trigger interactive handover 
 
 ---
 
-## 3. `dashboard` Web Frontend & Proxy Specification
+## 5. `dashboard` Web Frontend & Proxy Specification
 
 Base URL: `http://localhost:8080`
 
@@ -263,7 +548,7 @@ Base URL: `http://localhost:8080`
 
 ---
 
-## 4. `database` MySQL Schema Specification
+## 6. `database` MySQL Schema Specification
 
 Database Name: `handover_db`  
 Primary Table: `handovers`
